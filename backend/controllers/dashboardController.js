@@ -139,13 +139,25 @@ const getStats = async (req, res) => {
         include: [{ model: Student, attributes: ['fullName'] }]
       });
 
+      // Calculate dynamic attendance rate for children (Present & Late count as attended)
+      const totalDaysCount = await Attendance.count({ where: { studentId: kidIds } });
+      const attendedDaysCount = await Attendance.count({ 
+        where: { 
+          studentId: kidIds, 
+          status: { [Op.in]: ['Present', 'Late'] } 
+        } 
+      });
+      const attendanceRate = totalDaysCount > 0 
+        ? Math.round((attendedDaysCount / totalDaysCount) * 100) 
+        : 100;
+
       return res.json({
         success: true,
         role,
         stats: {
           childrenCount: parentRecord.students.length,
           pendingFees: kidsPendingFees,
-          attendanceRate: 98 // mock default aggregate for kids
+          attendanceRate
         },
         children: parentRecord.students,
         attendance

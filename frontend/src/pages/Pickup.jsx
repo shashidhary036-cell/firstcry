@@ -5,9 +5,24 @@ import GlassCard from '../components/GlassCard';
 import { ListSkeleton } from '../components/Skeleton';
 import { 
   ShieldCheck, ShieldAlert, Key, UserCheck, 
-  Plus, Check, X, Phone, UserPlus, Info 
+  Plus, Check, X, Phone, UserPlus, Info, Trash2, Shield
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 15 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 100, damping: 15 } }
+};
 
 const Pickup = () => {
   const { user } = useAuth();
@@ -116,15 +131,55 @@ const Pickup = () => {
     }
   };
 
+  const handleToggleStatus = async (auth) => {
+    try {
+      const newStatus = auth.status === 'Authorized' ? 'Revoked' : 'Authorized';
+      const res = await axios.put(`/pickup/${auth.id}`, { status: newStatus });
+      if (res.data.success) {
+        fetchAuthorizations();
+        if (selectedAuthId === auth.id) {
+          setVerificationResult(null);
+        }
+      }
+    } catch (err) {
+      console.error('Error toggling guardian status:', err.message);
+    }
+  };
+
+  const handleDeleteGuardian = async (id) => {
+    if (!window.confirm('Are you sure you want to permanently delete this authorized guardian?')) return;
+    try {
+      const res = await axios.delete(`/pickup/${id}`);
+      if (res.data.success) {
+        fetchAuthorizations();
+        if (selectedAuthId === id) {
+          setSelectedAuthId('');
+          setVerificationResult(null);
+        }
+      }
+    } catch (err) {
+      console.error('Error deleting guardian:', err.message);
+    }
+  };
+
   const isParent = user?.role === 'Parent';
   const showConsole = user?.role === 'Super Admin' || user?.role === 'School Admin' || user?.role === 'Front Desk Staff';
+
+  // Helper to resolve beautiful relationships gradients
+  const getRelationColor = (rel) => {
+    const r = rel.toLowerCase();
+    if (r.includes('father') || r.includes('mother') || r.includes('parent')) return 'from-brand-purple to-pink-500';
+    if (r.includes('grand') || r.includes('nana') || r.includes('dada')) return 'from-brand-blue to-emerald-500';
+    if (r.includes('uncle') || r.includes('aunt') || r.includes('relative')) return 'from-brand-cyan to-brand-blue';
+    return 'from-amber-500 to-orange-500'; // Nanny/Driver/Guardian
+  };
 
   return (
     <div className="space-y-6">
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold font-display text-white">Pickup Authorization System</h2>
+          <h2 className="text-xl font-bold font-display text-white">Pickup Security Clearances</h2>
           <p className="text-xs text-slate-400">Manage authorized child pickup guardians, set checkout PIN codes, and audit school departures.</p>
         </div>
         <button onClick={() => setCreateOpen(true)} className="btn-primary flex items-center gap-2">
@@ -159,7 +214,7 @@ const Pickup = () => {
                   <option value="">-- Choose Guardian to Verify --</option>
                   {list.map(a => (
                     <option key={a.id} value={a.id}>
-                      {a.name} ({a.relationship}) - Child: {a.Student?.fullName}
+                      {a.name} ({a.relationship}) - Child: {a.Student?.fullName} {a.status === 'Revoked' ? '[REVOKED]' : ''}
                     </option>
                   ))}
                 </select>
@@ -171,7 +226,7 @@ const Pickup = () => {
                   type="password" 
                   value={verificationPin}
                   onChange={(e) => setVerificationPin(e.target.value)}
-                  className="glass-input text-center text-lg tracking-widest font-bold" 
+                  className="glass-input text-center text-lg tracking-widest font-bold focus:border-brand-purple/40" 
                   placeholder="••••"
                   maxLength={4}
                   required
@@ -225,7 +280,7 @@ const Pickup = () => {
                 ) : (
                   <div className="p-6 rounded-2xl border border-slate-900 border-dashed text-center text-slate-500 text-xs flex flex-col items-center justify-center gap-2">
                     <Info className="w-6 h-6 text-slate-600" />
-                    <p>Enter a guardian profile and safety PIN in the dashboard to review clearances.</p>
+                    <p>Select a guardian profile and enter the safety PIN code to review clearances.</p>
                   </div>
                 )}
               </AnimatePresence>
@@ -246,49 +301,102 @@ const Pickup = () => {
         ) : list.length === 0 ? (
           <p className="text-xs text-slate-500 italic py-6 text-center">No pickup guardians registered.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {list.map((auth) => (
-              <div 
-                key={auth.id} 
-                className="p-5 rounded-xl bg-slate-950/40 border border-slate-900 flex flex-col justify-between hover:border-slate-800 transition-colors gap-4"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-slate-500">Guardian Card</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[8px] font-extrabold border ${
-                      auth.status === 'Authorized' 
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
-                        : 'bg-red-500/10 text-red-400 border-red-500/20'
-                    }`}>
-                      {auth.status}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h4 className="font-bold text-slate-200 text-sm">{auth.name}</h4>
-                    <p className="text-xs text-slate-400">Relationship: <span className="font-semibold text-slate-300">{auth.relationship}</span></p>
-                    <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-1">
-                      <Phone className="w-3.5 h-3.5 text-slate-500" />
-                      {auth.contactNumber}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-lg bg-slate-900/30 border border-slate-900 flex items-center justify-between text-xs">
-                  <div>
-                    <p className="text-[10px] text-slate-500 uppercase font-bold">Child Authorized</p>
-                    <p className="font-bold text-slate-300 leading-tight">{auth.Student?.fullName}</p>
-                  </div>
-                  {auth.pinCode && (
-                    <div className="text-right">
-                      <span className="text-[9px] text-slate-500 font-bold block">PIN</span>
-                      <strong className="text-brand-cyan tracking-widest">{auth.pinCode}</strong>
+          <motion.div 
+            variants={containerVariants}
+            initial="hidden"
+            animate="show"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
+            {list.map((auth) => {
+              const initials = auth.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+              return (
+                <motion.div 
+                  variants={itemVariants}
+                  key={auth.id} 
+                  className={`p-5 rounded-xl border flex flex-col justify-between hover:border-slate-800 transition-all gap-4 bg-slate-950/40 relative overflow-hidden group ${
+                    auth.status === 'Revoked' ? 'border-red-950/40 opacity-70' : 'border-slate-900'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] uppercase font-extrabold text-slate-500 tracking-wider">Guardian Card</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[8px] font-extrabold border ${
+                        auth.status === 'Authorized' 
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+                          : 'bg-red-500/10 text-red-400 border-red-500/20'
+                      }`}>
+                        {auth.status}
+                      </span>
                     </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${getRelationColor(auth.relationship)} flex items-center justify-center font-bold text-white text-sm shadow-md`}>
+                        {initials}
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-slate-200 text-sm group-hover:text-brand-purple transition-colors">{auth.name}</h4>
+                        <span className="text-[10px] bg-slate-900 border border-slate-850 px-2 py-0.5 rounded-md text-slate-400 font-semibold mt-0.5 inline-block">
+                          {auth.relationship}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-slate-400 flex items-center gap-1.5 pt-1">
+                      <Phone className="w-3.5 h-3.5 text-slate-500" />
+                      <span className="font-semibold text-slate-300">{auth.contactNumber}</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 border-t border-slate-900/60 pt-3">
+                    <div className="p-3 rounded-lg bg-slate-900/30 border border-slate-900 flex items-center justify-between text-xs">
+                      <div>
+                        <p className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Child Authorized</p>
+                        <p className="font-bold text-slate-300 leading-tight mt-0.5">{auth.Student?.fullName}</p>
+                      </div>
+                      {auth.pinCode && (
+                        <div className="text-right">
+                          <span className="text-[9px] text-slate-500 font-bold block tracking-wider">PIN</span>
+                          <strong className="text-brand-cyan tracking-widest font-black">{auth.pinCode}</strong>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Actions Panel */}
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <button
+                        onClick={() => handleToggleStatus(auth)}
+                        className={`text-[9px] font-bold py-1 px-3 rounded-lg border transition-all flex items-center gap-1 uppercase tracking-wider ${
+                          auth.status === 'Authorized'
+                            ? 'bg-red-500/10 text-red-400 border-red-500/25 hover:bg-red-500/20'
+                            : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/20'
+                        }`}
+                      >
+                        {auth.status === 'Authorized' ? (
+                          <>
+                            <ShieldAlert className="w-3 h-3" />
+                            Revoke
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck className="w-3 h-3" />
+                            Approve
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        onClick={() => handleDeleteGuardian(auth.id)}
+                        className="p-1.5 rounded-lg border border-slate-850 hover:border-red-500/30 hover:bg-red-500/10 text-slate-500 hover:text-red-400 transition-colors"
+                        title="Permanently Delete Guardian"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </motion.div>
         )}
       </GlassCard>
 
@@ -304,9 +412,10 @@ const Pickup = () => {
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               className="w-full max-w-md bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative z-10 p-6 space-y-5"
             >
               <div className="flex items-center justify-between border-b border-slate-900 pb-3">
@@ -375,7 +484,7 @@ const Pickup = () => {
                     type="password" 
                     value={newGuardian.pinCode}
                     onChange={(e) => setNewGuardian({ ...newGuardian, pinCode: e.target.value })}
-                    className="glass-input text-center tracking-widest font-bold" 
+                    className="glass-input text-center tracking-widest font-bold focus:border-brand-purple/40" 
                     placeholder="Leave blank to auto-generate"
                     maxLength={4}
                   />

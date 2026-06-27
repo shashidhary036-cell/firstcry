@@ -9,6 +9,21 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.04
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 15 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 100, damping: 15 } }
+};
+
 const Students = () => {
   const { user } = useAuth();
   
@@ -266,9 +281,18 @@ const Students = () => {
           No students match the current filters.
         </GlassCard>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
           {students.map((student) => (
-            <GlassCard key={student.id} className="relative overflow-hidden flex flex-col justify-between group">
+            <GlassCard 
+              variants={itemVariants}
+              key={student.id} 
+              className="relative overflow-hidden flex flex-col justify-between group"
+            >
               <div className="space-y-4">
                 {/* Header row */}
                 <div className="flex justify-between items-start">
@@ -322,7 +346,7 @@ const Students = () => {
               </div>
             </GlassCard>
           ))}
-        </div>
+        </motion.div>
       )}
 
       {/* Profile Detail Modal */}
@@ -339,9 +363,10 @@ const Students = () => {
             />
             {/* Box */}
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               className="w-full max-w-2xl bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative z-10 max-h-[85vh] flex flex-col"
             >
               {/* Top gradient bar */}
@@ -518,9 +543,10 @@ const Students = () => {
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               className="w-full max-w-xl bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative z-10 max-h-[90vh] flex flex-col"
             >
               <div className="h-[3px] bg-gradient-to-r from-brand-purple to-brand-blue shrink-0" />

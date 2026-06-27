@@ -26,7 +26,10 @@ if (dialect === 'postgres') {
   sequelize = new Sequelize({
     dialect: 'sqlite',
     storage: process.env.SQLITE_STORAGE || './database.sqlite',
-    logging: false
+    logging: false,
+    dialectOptions: {
+      timeout: 10000
+    }
   });
 }
 

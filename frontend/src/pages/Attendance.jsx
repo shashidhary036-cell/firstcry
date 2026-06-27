@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
 import { ListSkeleton } from '../components/Skeleton';
@@ -20,7 +20,7 @@ const Attendance = () => {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [classesList, setClassesList] = useState([]);
 
-  const fetchAttendanceSheet = async () => {
+  const fetchAttendanceSheet = useCallback(async () => {
     setLoading(true);
     try {
       const res = await axiosInstance.get('/attendance', {
@@ -34,7 +34,7 @@ const Attendance = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedClass, date]);
 
   useEffect(() => {
     const fetchClasses = async () => {
@@ -53,19 +53,8 @@ const Attendance = () => {
     }
   }, [user]);
 
-  useEffect(() => {
-    if (user?.role !== 'Parent') {
-      if (selectedClass) {
-        fetchAttendanceSheet();
-      }
-    } else {
-      // Parent role retrieves their own child's logs
-      fetchParentChildLogs();
-    }
-  }, [date, selectedClass]);
-
   const [parentLogs, setParentLogs] = useState([]);
-  const fetchParentChildLogs = async () => {
+  const fetchParentChildLogs = useCallback(async () => {
     setLoading(true);
     try {
       const res = await axiosInstance.get('/dashboard/stats');
@@ -77,7 +66,18 @@ const Attendance = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (user?.role !== 'Parent') {
+      if (selectedClass) {
+        fetchAttendanceSheet();
+      }
+    } else {
+      // Parent role retrieves their own child's logs
+      fetchParentChildLogs();
+    }
+  }, [user, date, selectedClass, fetchAttendanceSheet, fetchParentChildLogs]);
 
   const handleStatusChange = (studentId, status) => {
     setSheet(sheet.map(item => {
@@ -274,6 +274,7 @@ const Attendance = () => {
                 <p className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" />{presentCount} P</p>
                 <p className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" />{lateCount} L</p>
                 <p className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" />{absentCount} A</p>
+                <p className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500" />{excusedCount} E</p>
               </div>
             </div>
           </GlassCard>

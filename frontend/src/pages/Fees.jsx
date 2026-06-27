@@ -5,9 +5,24 @@ import GlassCard from '../components/GlassCard';
 import { ListSkeleton } from '../components/Skeleton';
 import { 
   Receipt, Landmark, CreditCard, Calendar, 
-  ArrowRight, Download, Plus, AlertCircle, CheckCircle2 
+  ArrowRight, Download, Plus, AlertCircle, CheckCircle2, XCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 15 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 100, damping: 15 } }
+};
 
 const Fees = () => {
   const { user } = useAuth();
@@ -199,8 +214,13 @@ const Fees = () => {
       </div>
 
       {/* Dues Card */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <GlassCard className="md:col-span-2 flex items-center justify-between relative overflow-hidden bg-gradient-to-r from-slate-900/60 to-slate-900/40">
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 md:grid-cols-3 gap-6"
+      >
+        <GlassCard variants={itemVariants} className="md:col-span-2 flex items-center justify-between relative overflow-hidden bg-gradient-to-r from-slate-900/60 to-slate-900/40">
           <div className="absolute right-0 top-0 w-32 h-32 bg-brand-purple/10 rounded-full blur-2xl" />
           <div className="space-y-1">
             <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Total Outstanding Balance</span>
@@ -212,7 +232,7 @@ const Fees = () => {
           </div>
         </GlassCard>
 
-        <GlassCard className="flex items-center gap-4 bg-slate-900/20">
+        <GlassCard variants={itemVariants} className="flex items-center gap-4 bg-slate-900/20">
           <div className="p-3 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <CheckCircle2 className="w-5 h-5" />
           </div>
@@ -221,7 +241,7 @@ const Fees = () => {
             <p className="text-slate-500 mt-0.5 leading-tight">Pay securely using credit cards, net banking, or immediate wire transfers.</p>
           </div>
         </GlassCard>
-      </div>
+      </motion.div>
 
       {/* Tabs and Grid list */}
       <GlassCard>
@@ -334,9 +354,10 @@ const Fees = () => {
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               className="w-full max-w-md bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative z-10 p-6 space-y-5"
             >
               <div className="flex items-center justify-between border-b border-slate-900 pb-3">
@@ -447,9 +468,10 @@ const Fees = () => {
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               className="w-full max-w-md bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative z-10 p-6 space-y-5"
             >
               <div className="flex items-center justify-between border-b border-slate-900 pb-3">

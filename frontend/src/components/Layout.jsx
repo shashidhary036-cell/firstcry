@@ -119,13 +119,18 @@ const Layout = ({ children }) => {
               <Link
                 key={item.name}
                 to={item.path}
-                className={`flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-300 font-medium text-sm ${
-                  isActive 
-                    ? 'bg-gradient-to-r from-brand-purple/20 to-brand-blue/10 border-l-[3px] border-brand-purple text-white shadow-glow-purple'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
+                className={`flex items-center gap-3.5 px-4 py-3 rounded-xl font-medium text-sm relative transition-colors duration-300 ${
+                  isActive ? 'text-white font-bold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? 'text-brand-purple' : ''}`} />
+                {isActive && (
+                  <motion.div 
+                    layoutId="activeNavBackground"
+                    className="absolute inset-0 bg-gradient-to-r from-brand-purple/20 to-brand-blue/10 border-l-[3px] border-brand-purple rounded-xl shadow-glow-purple -z-10"
+                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                  />
+                )}
+                <Icon className={`w-5 h-5 transition-colors duration-300 ${isActive ? 'text-brand-purple' : 'text-slate-400 group-hover:text-slate-200'}`} />
                 {item.name}
               </Link>
             );
@@ -196,13 +201,18 @@ const Layout = ({ children }) => {
                       key={item.name}
                       to={item.path}
                       onClick={() => setSidebarOpen(false)}
-                      className={`flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-300 font-medium text-sm ${
-                        isActive 
-                          ? 'bg-gradient-to-r from-brand-purple/20 to-brand-blue/10 border-l-[3px] border-brand-purple text-white'
-                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
+                      className={`flex items-center gap-3.5 px-4 py-3 rounded-xl font-medium text-sm relative transition-colors duration-300 ${
+                        isActive ? 'text-white font-bold' : 'text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      <Icon className="w-5 h-5" />
+                      {isActive && (
+                        <motion.div 
+                          layoutId="activeNavBackgroundMobile"
+                          className="absolute inset-0 bg-gradient-to-r from-brand-purple/20 to-brand-blue/10 border-l-[3px] border-brand-purple rounded-xl -z-10"
+                          transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                        />
+                      )}
+                      <Icon className={`w-5 h-5 transition-colors duration-300 ${isActive ? 'text-brand-purple' : ''}`} />
                       {item.name}
                     </Link>
                   );
@@ -257,10 +267,11 @@ const Layout = ({ children }) => {
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setNotifDropdownOpen(false)} />
                     <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      className="absolute right-0 mt-3 w-80 glass-panel p-4 z-50 space-y-3"
+                      initial={{ opacity: 0, scale: 0.95, y: 15 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95, y: 15 }}
+                      transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
+                      className="absolute right-0 mt-3 w-80 glass-panel p-4 z-50 space-y-3 origin-top-right"
                     >
                       <h4 className="text-sm font-bold text-white border-b border-slate-800/40 pb-2">Recent Announcements</h4>
                       <div className="space-y-3 max-h-60 overflow-y-auto">
@@ -304,10 +315,11 @@ const Layout = ({ children }) => {
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setProfileDropdownOpen(false)} />
                     <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      className="absolute right-0 mt-3 w-56 glass-panel p-2.5 z-50 space-y-1"
+                      initial={{ opacity: 0, scale: 0.95, y: 15 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95, y: 15 }}
+                      transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
+                      className="absolute right-0 mt-3 w-56 glass-panel p-2.5 z-50 space-y-1 origin-top-right"
                     >
                       <div className="px-3 py-2 border-b border-slate-850/40 mb-1.5">
                         <p className="text-xs text-slate-500">Logged in as</p>

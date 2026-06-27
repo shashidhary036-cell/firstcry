@@ -168,7 +168,8 @@ const updateStudent = async (req, res) => {
       parentIds,
       medicalConditions,
       emergencyProcedures,
-      healthNotes
+      healthNotes,
+      allergies
     } = req.body;
 
     await student.update({
@@ -177,7 +178,7 @@ const updateStudent = async (req, res) => {
       gender: gender || student.gender,
       bloodGroup: bloodGroup || student.bloodGroup,
       address: address || student.address,
-      classId: classId !== undefined ? classId : student.classId,
+      classId: classId === "" ? null : (classId !== undefined ? classId : student.classId),
       admissionDate: admissionDate || student.admissionDate,
       emergencyNotes: emergencyNotes || student.emergencyNotes,
       status: status || student.status,
@@ -192,6 +193,21 @@ const updateStudent = async (req, res) => {
         emergencyProcedures: emergencyProcedures !== undefined ? emergencyProcedures : medRecord.emergencyProcedures,
         healthNotes: healthNotes !== undefined ? healthNotes : medRecord.healthNotes
       });
+
+      // Sync allergies if provided
+      if (allergies !== undefined && Array.isArray(allergies)) {
+        await Allergy.destroy({ where: { medicalRecordId: medRecord.id } });
+        const allergyPromises = allergies.map(a => 
+          Allergy.create({
+            medicalRecordId: medRecord.id,
+            allergen: a.allergen,
+            severity: a.severity || 'Low',
+            reaction: a.reaction || '',
+            treatment: a.treatment || ''
+          })
+        );
+        await Promise.all(allergyPromises);
+      }
     }
 
     // Sync parents if provided

@@ -18,6 +18,21 @@ ChartJS.register(
   RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend
 );
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 15 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 100, damping: 15 } }
+};
+
 const Progress = () => {
   const { user } = useAuth();
   
@@ -220,9 +235,18 @@ const Progress = () => {
           <p>No development reviews logged yet for this student.</p>
         </GlassCard>
       ) : (
-        <div className="space-y-6">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="space-y-6"
+        >
           {assessments.map((assessment) => (
-            <GlassCard key={assessment.id} className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <GlassCard 
+              variants={itemVariants}
+              key={assessment.id} 
+              className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center"
+            >
               {/* Radar Chart */}
               <div className="flex flex-col items-center justify-center">
                 <div className="w-full text-left mb-2">
@@ -269,7 +293,7 @@ const Progress = () => {
               </div>
             </GlassCard>
           ))}
-        </div>
+        </motion.div>
       )}
 
       {/* Evaluate Student Modal */}
@@ -284,9 +308,10 @@ const Progress = () => {
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               className="w-full max-w-lg bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative z-10 p-6 flex flex-col max-h-[85vh]"
             >
               <div className="flex items-center justify-between border-b border-slate-900 pb-3 shrink-0">

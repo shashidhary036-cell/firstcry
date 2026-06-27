@@ -64,13 +64,17 @@ const markAttendance = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid payload.' });
     }
 
-    const promises = attendanceList.map(async (record) => {
+    for (const record of attendanceList) {
+      const isAbsentOrExcused = record.status === 'Absent' || record.status === 'Excused';
+      const checkIn = isAbsentOrExcused ? null : (record.checkInTime || '09:00 AM');
+      const checkOut = isAbsentOrExcused ? null : (record.checkOutTime || '03:30 PM');
+
       const [attendance, created] = await Attendance.findOrCreate({
         where: { studentId: record.studentId, date },
         defaults: {
           status: record.status || 'Present',
-          checkInTime: record.checkInTime || '09:00 AM',
-          checkOutTime: record.checkOutTime || '03:30 PM',
+          checkInTime: checkIn,
+          checkOutTime: checkOut,
           remarks: record.remarks || ''
         }
       });
@@ -78,14 +82,12 @@ const markAttendance = async (req, res) => {
       if (!created) {
         await attendance.update({
           status: record.status,
-          checkInTime: record.checkInTime,
-          checkOutTime: record.checkOutTime,
+          checkInTime: isAbsentOrExcused ? null : record.checkInTime,
+          checkOutTime: isAbsentOrExcused ? null : record.checkOutTime,
           remarks: record.remarks
         });
       }
-    });
-
-    await Promise.all(promises);
+    }
 
     // Log Activity
     await ActivityLog.create({

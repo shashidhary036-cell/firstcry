@@ -156,12 +156,162 @@ const seedData = async () => {
 
     console.log('[Seeder] Students created and mapped to parents.');
 
+    // Dynamic generation of 20-30 students per class
+    const firstNamesMale = ['Ishan', 'Arjun', 'Reyansh', 'Vihaan', 'Krishna', 'Sai', 'Aryan', 'Advik', 'Atharva', 'Vivaan', 'Shaurya', 'Rudra', 'Kabir', 'Dev', 'Veer', 'Aditya', 'Parth', 'Ranveer', 'Pranav', 'Aravind', 'Madhav', 'Ishwar', 'Aniket', 'Rohan', 'Sameer'];
+    const firstNamesFemale = ['Saanvi', 'Kiara', 'Myra', 'Ananya', 'Aadhya', 'Diya', 'Ishita', 'Tara', 'Avani', 'Riya', 'Arya', 'Zara', 'Naina', 'Sneha', 'Aisha', 'Tanvi', 'Kavya', 'Priya', 'Meera', 'Pooja', 'Shruti', 'Divya', 'Neha', 'Nisha'];
+    const lastNames = ['Gupta', 'Sharma', 'Verma', 'Sen', 'Malhotra', 'Kapoor', 'Patel', 'Mehta', 'Nair', 'Reddy', 'Joshi', 'Iyer', 'Das', 'Bose', 'Choudhury', 'Saxena', 'Bansal', 'Goel', 'Mishra', 'Pandey'];
+    const relationshipTypes = ['Father', 'Mother', 'Uncle', 'Aunt', 'Grandfather', 'Grandmother'];
+    const occupations = ['Software Engineer', 'Architect', 'Doctor', 'Manager', 'Teacher', 'Business Owner', 'Consultant', 'Designer'];
+    const bloodGroups = ['A+', 'B+', 'O+', 'AB+', 'A-', 'B-', 'O-'];
+    // Helper to get last 15 weekdays (excluding weekends) ending today
+    const getRecentWeekdays = (count) => {
+      const result = [];
+      let current = new Date();
+      while (result.length < count) {
+        const dayOfWeek = current.getDay();
+        if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+          result.push(current.toISOString().split('T')[0]);
+        }
+        current.setDate(current.getDate() - 1);
+      }
+      return result.reverse();
+    };
+    const dates = getRecentWeekdays(15);
+
+    const classes = [
+      { instance: nursery, targetCount: 26, currentStudents: [student1, student2], minAge: 3, maxAge: 4 },
+      { instance: lkg, targetCount: 25, currentStudents: [student4], minAge: 4, maxAge: 5 },
+      { instance: ukg, targetCount: 25, currentStudents: [student3], minAge: 5, maxAge: 6 }
+    ];
+
+    let studentCounter = 5;
+
+    for (const classObj of classes) {
+      const needed = classObj.targetCount - classObj.currentStudents.length;
+      for (let i = 0; i < needed; i++) {
+        const isMale = Math.random() > 0.5;
+        const firstName = isMale 
+          ? firstNamesMale[Math.floor(Math.random() * firstNamesMale.length)] 
+          : firstNamesFemale[Math.floor(Math.random() * firstNamesFemale.length)];
+        const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+        const fullName = `${firstName} ${lastName}`;
+        
+        const gender = isMale ? 'Male' : 'Female';
+        const bloodGroup = bloodGroups[Math.floor(Math.random() * bloodGroups.length)];
+        
+        // Calculate birthdate for age
+        const age = classObj.minAge + Math.random() * (classObj.maxAge - classObj.minAge);
+        const birthYear = 2026 - Math.floor(age);
+        const birthMonth = String(Math.floor(Math.random() * 12) + 1).padStart(2, '0');
+        const birthDay = String(Math.floor(Math.random() * 28) + 1).padStart(2, '0');
+        const dateOfBirth = `${birthYear}-${birthMonth}-${birthDay}`;
+
+        const studentId = `STUDENT-${String(studentCounter++).padStart(4, '0')}`;
+
+        // Create Student
+        const newStudent = await Student.create({
+          studentId,
+          fullName,
+          dateOfBirth,
+          gender,
+          bloodGroup,
+          address: `Sector ${Math.floor(Math.random() * 80) + 1}, Gurgaon`,
+          classId: classObj.instance.id,
+          admissionDate: '2025-06-01',
+          emergencyNotes: Math.random() > 0.7 ? 'Prone to seasonal allergies.' : null
+        });
+
+        // Create Parent
+        const newParent = await Parent.create({
+          name: `${isMale ? 'Rajesh' : 'Sita'} ${lastName}`,
+          mobileNumber: `+91 9${String(Math.floor(100000000 + Math.random() * 900000000))}`,
+          email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@example.com`,
+          occupation: occupations[Math.floor(Math.random() * occupations.length)],
+          address: newStudent.address,
+          relationType: Math.random() > 0.5 ? 'Father' : 'Mother',
+          emergencyContact: `+91 9${String(Math.floor(100000000 + Math.random() * 900000000))}`
+        });
+
+        await newStudent.addParents([newParent]);
+
+        // Create Attendance logs
+        for (const d of dates) {
+          const rand = Math.random();
+          let status = 'Present';
+          let checkIn = '09:00 AM';
+          let checkOut = '03:30 PM';
+          if (rand > 0.95) {
+            status = 'Absent';
+            checkIn = null;
+            checkOut = null;
+          } else if (rand > 0.85) {
+            status = 'Late';
+            checkIn = '09:40 AM';
+          }
+          await Attendance.create({ studentId: newStudent.id, date: d, status, checkInTime: checkIn, checkOutTime: checkOut });
+        }
+
+        // Create Fee and payment log
+        const feeStatus = Math.random() > 0.7 ? 'Paid' : Math.random() > 0.5 ? 'Partially Paid' : 'Unpaid';
+        const feeAmount = 15000.00;
+        const paidAmount = feeStatus === 'Paid' ? 15000.00 : feeStatus === 'Partially Paid' ? 7500.00 : 0.00;
+
+        const newFee = await Fee.create({
+          studentId: newStudent.id,
+          title: 'Term 1 Tuition Fee',
+          amount: feeAmount,
+          dueDate: '2026-07-01',
+          status: feeStatus,
+          paidAmount: paidAmount
+        });
+
+        if (paidAmount > 0) {
+          await Payment.create({
+            feeId: newFee.id,
+            amountPaid: paidAmount,
+            paymentMethod: 'Online',
+            transactionId: `TXN-${Math.floor(100000000000 + Math.random() * 900000000000)}`,
+            receiptNumber: `RCPT-${String(studentCounter).padStart(6, '0')}`
+          });
+        }
+
+        // Create medical condition for 15% of students
+        if (Math.random() > 0.85) {
+          const medRec = await MedicalRecord.create({
+            studentId: newStudent.id,
+            medicalConditions: Math.random() > 0.5 ? 'Gluten Sensitivity' : 'Dust Allergy',
+            emergencyProcedures: 'Inform parents immediately and avoid contact with allergens.',
+            healthNotes: 'Ensure the diet/environment is allergen free.'
+          });
+
+          await Allergy.create({
+            medicalRecordId: medRec.id,
+            allergen: Math.random() > 0.5 ? 'Gluten' : 'Dust Mites',
+            severity: Math.random() > 0.5 ? 'Medium' : 'Low',
+            reaction: 'Mild skin rashes or sneezing fits',
+            treatment: 'Provide anti-allergy antihistamines as approved by doctor.'
+          });
+        }
+
+        // Create authorized pickup
+        await PickupAuthorization.create({
+          studentId: newStudent.id,
+          name: `${firstNamesMale[Math.floor(Math.random() * firstNamesMale.length)]} ${lastName}`,
+          relationship: relationshipTypes[Math.floor(Math.random() * relationshipTypes.length)],
+          contactNumber: `+91 9${String(Math.floor(100000000 + Math.random() * 900000000))}`,
+          status: 'Authorized',
+          pinCode: String(Math.floor(1000 + Math.random() * 9000))
+        });
+      }
+    }
+
     // 5. Create Attendance Records
-    const dates = ['2026-06-22', '2026-06-23', '2026-06-24'];
+
     for (const d of dates) {
       await Attendance.create({ studentId: student1.id, date: d, status: 'Present', checkInTime: '08:55 AM', checkOutTime: '03:32 PM' });
       await Attendance.create({ studentId: student2.id, date: d, status: 'Present', checkInTime: '09:05 AM', checkOutTime: '03:30 PM' });
-      await Attendance.create({ studentId: student3.id, date: d, status: d === '2026-06-23' ? 'Absent' : 'Present', checkInTime: d === '2026-06-23' ? null : '08:45 AM', checkOutTime: d === '2026-06-23' ? null : '03:40 PM', remarks: d === '2026-06-23' ? 'Cold & fever' : '' });
+      const targetAbsentDate = dates[Math.floor(dates.length / 2)];
+      await Attendance.create({ studentId: student3.id, date: d, status: d === targetAbsentDate ? 'Absent' : 'Present', checkInTime: d === targetAbsentDate ? null : '08:45 AM', checkOutTime: d === targetAbsentDate ? null : '03:40 PM', remarks: d === targetAbsentDate ? 'Cold & fever' : '' });
       await Attendance.create({ studentId: student4.id, date: d, status: 'Present', checkInTime: '08:50 AM', checkOutTime: '03:25 PM' });
     }
 

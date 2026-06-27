@@ -9,6 +9,21 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 15 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 100, damping: 15 } }
+};
+
 const Medical = () => {
   const { user } = useAuth();
   
@@ -155,9 +170,15 @@ const Medical = () => {
         ) : records.length === 0 ? (
           <p className="text-xs text-slate-500 italic py-6 text-center">No student health records loaded.</p>
         ) : (
-          <div className="space-y-4">
+          <motion.div 
+            variants={containerVariants}
+            initial="hidden"
+            animate="show"
+            className="space-y-4"
+          >
             {records.map((rec) => (
-              <div 
+              <motion.div 
+                variants={itemVariants}
                 key={rec.id} 
                 className="p-5 rounded-xl bg-slate-950/40 border border-slate-900 hover:border-slate-800 transition-all grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
               >
@@ -209,9 +230,9 @@ const Medical = () => {
                   <p className="text-slate-200"><strong className="text-slate-400">Diagnosis:</strong> {rec.medicalConditions || 'Healthy'}</p>
                   <p className="text-slate-300 leading-relaxed"><strong className="text-slate-400">Action:</strong> {rec.emergencyProcedures || 'Call parents, follow standard daycare guidelines.'}</p>
                 </div>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         )}
       </GlassCard>
 
@@ -227,9 +248,10 @@ const Medical = () => {
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               className="w-full max-w-xl bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative z-10 p-6 flex flex-col max-h-[85vh]"
             >
               <div className="flex items-center justify-between border-b border-slate-900 pb-3 shrink-0">

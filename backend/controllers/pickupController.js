@@ -128,4 +128,65 @@ const verifyPickup = async (req, res) => {
   }
 };
 
-module.exports = { getAuthorizations, addAuthorization, verifyPickup };
+// @desc    Update pickup guardian details/status
+// @route   PUT /api/pickup/:id
+// @access  Private (Admin / Parent / Staff)
+const updateAuthorization = async (req, res) => {
+  try {
+    const auth = await PickupAuthorization.findByPk(req.params.id);
+    if (!auth) {
+      return res.status(404).json({ success: false, message: 'Pickup guardian record not found.' });
+    }
+
+    const { name, relationship, contactNumber, status, pinCode } = req.body;
+
+    await auth.update({
+      name: name !== undefined ? name : auth.name,
+      relationship: relationship !== undefined ? relationship : auth.relationship,
+      contactNumber: contactNumber !== undefined ? contactNumber : auth.contactNumber,
+      status: status !== undefined ? status : auth.status,
+      pinCode: pinCode !== undefined ? pinCode : auth.pinCode
+    });
+
+    // Log Activity
+    await ActivityLog.create({
+      userId: req.user.id,
+      action: 'PICKUP_UPDATE',
+      details: `Updated pickup guardian: ${auth.name} (Status: ${auth.status})`
+    });
+
+    res.json({ success: true, message: 'Pickup guardian updated successfully.', data: auth });
+  } catch (error) {
+    console.error('[Pickup Controller] UpdateAuthorization error:', error);
+    res.status(500).json({ success: false, message: 'Server error updating guardian record.', error: error.message });
+  }
+};
+
+// @desc    Delete pickup authorization
+// @route   DELETE /api/pickup/:id
+// @access  Private (Admin / Parent)
+const deleteAuthorization = async (req, res) => {
+  try {
+    const auth = await PickupAuthorization.findByPk(req.params.id);
+    if (!auth) {
+      return res.status(404).json({ success: false, message: 'Pickup guardian record not found.' });
+    }
+
+    const name = auth.name;
+    await auth.destroy();
+
+    // Log Activity
+    await ActivityLog.create({
+      userId: req.user.id,
+      action: 'PICKUP_DELETE',
+      details: `Deleted authorization for guardian: ${name}`
+    });
+
+    res.json({ success: true, message: 'Pickup authorization deleted successfully.' });
+  } catch (error) {
+    console.error('[Pickup Controller] DeleteAuthorization error:', error);
+    res.status(500).json({ success: false, message: 'Server error deleting authorization.' });
+  }
+};
+
+module.exports = { getAuthorizations, addAuthorization, verifyPickup, updateAuthorization, deleteAuthorization };

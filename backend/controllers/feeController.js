@@ -105,7 +105,7 @@ const payFee = async (req, res) => {
     const outstanding = parseFloat(fee.amount) - parseFloat(fee.paidAmount);
     const paying = parseFloat(amountPaid);
 
-    if (paying <= 0 || paying > outstanding) {
+    if (isNaN(paying) || paying <= 0 || paying > outstanding) {
       return res.status(400).json({ success: false, message: `Invalid payment amount. Remaining outstanding is ₹${outstanding.toFixed(2)}` });
     }
 

@@ -9,6 +9,21 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 15 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 100, damping: 15 } }
+};
+
 const Communication = () => {
   const { user } = useAuth();
   
@@ -122,9 +137,15 @@ const Communication = () => {
           ) : filteredNotifs.length === 0 ? (
             <p className="text-xs text-slate-500 italic py-6 text-center">No board messages posted for this filter.</p>
           ) : (
-            <div className="space-y-6">
+            <motion.div 
+              variants={containerVariants}
+              initial="hidden"
+              animate="show"
+              className="space-y-6"
+            >
               {filteredNotifs.map((n) => (
-                <div 
+                <motion.div 
+                  variants={itemVariants}
                   key={n.id} 
                   className={`p-5 rounded-2xl border transition-colors ${
                     n.type === 'Alert' 
@@ -159,9 +180,9 @@ const Communication = () => {
                     <h4 className="font-bold text-white text-sm">{n.title}</h4>
                     <p className="text-xs text-slate-400 leading-relaxed font-medium">{n.content}</p>
                   </div>
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           )}
         </GlassCard>
       </div>
@@ -178,9 +199,10 @@ const Communication = () => {
               className="fixed inset-0 bg-black/75 backdrop-blur-xs"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               className="w-full max-w-md bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative z-10 p-6 space-y-5"
             >
               <div className="flex items-center justify-between border-b border-slate-900 pb-3">
